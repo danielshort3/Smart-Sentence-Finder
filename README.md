@@ -1,5 +1,24 @@
 # Smart Sentence Finder
 
+## Can a reader find a specific passage?
+
+On [12 diagnostic questions](retrieval_review.py) about 847 archived passages,
+a small MiniLM encoder returned the target in the top five 10 times versus nine
+for TF-IDF. With one target per question, mean nDCG@5 was 0.7442 versus 0.5957.
+MiniLM missed the trumpet and caterpillar targets in its top five. I would keep
+the lexical baseline and collect independent human judgments before changing the service.
+
+These are manually chosen passage lookups. The queries and targets were fixed
+before ranking. Other relevant passages may exist. This small diagnostic does
+not validate the live Snowflake model, deployment latency or AWS costs.
+In one warm four-thread CPU run, median query plus ranking time was 3.42 ms
+for MiniLM and 0.29 ms for TF-IDF, excluding initial indexing and model loading.
+
+Run `python retrieval_review.py` with Python 3.13, CPU PyTorch 2.15, transformers
+5.27, NumPy 2.5 and scikit-learn 1.10. The script pins the MiniLM model revision,
+re-embeds the corpus and writes [target ranks](retrieval_results.json). For
+offline use set MINILM_DIR to that revision's local model and tokenizer folder.
+
 This repository contains a project aimed at finding the most relevant sentences to an input query using various pre-trained sentence-transformer models. The project processes large text files, segments them into sentences, cleans the sentences, and computes their relevance scores based on cosine similarity with the input query.
 
 ## Table of Contents
