@@ -1,0 +1,110 @@
+[
+  {
+    "id": 1,
+    "query": "What was missing inside the jar that Alice took from a shelf?",
+    "target": 143,
+    "group": "original"
+  },
+  {
+    "id": 2,
+    "query": "Who shook a timepiece and asked for the date?",
+    "target": 304,
+    "group": "original"
+  },
+  {
+    "id": 3,
+    "query": "Which seasoning spoiled the soup?",
+    "target": 349,
+    "group": "original"
+  },
+  {
+    "id": 4,
+    "query": "What sweet food in the courtroom made Alice hungry?",
+    "target": 466,
+    "group": "original"
+  },
+  {
+    "id": 5,
+    "query": "What did the rabbit do before reading out the charge?",
+    "target": 484,
+    "group": "original"
+  },
+  {
+    "id": 6,
+    "query": "Which animals were used instead of croquet balls and mallets?",
+    "target": 524,
+    "group": "original"
+  },
+  {
+    "id": 7,
+    "query": "What did Alice find difficult to manage about her flamingo?",
+    "target": 525,
+    "group": "original"
+  },
+  {
+    "id": 8,
+    "query": "What happened to the cat's head after the executioner left?",
+    "target": 555,
+    "group": "original"
+  },
+  {
+    "id": 9,
+    "query": "Where did Alice find the blue caterpillar?",
+    "target": 200,
+    "group": "original"
+  },
+  {
+    "id": 10,
+    "query": "What color were the flowers before the gardeners painted them?",
+    "target": 756,
+    "group": "original"
+  },
+  {
+    "id": 11,
+    "query": "Who wore a royal crown on top of a judge's wig?",
+    "target": 469,
+    "group": "original"
+  },
+  {
+    "id": 12,
+    "query": "What two objects was the returning rabbit carrying?",
+    "target": 17,
+    "group": "original"
+  },
+  {
+    "id": 13,
+    "query": "Which invader did Alice imagine had brought the mouse to England?",
+    "target": 36,
+    "group": "extension"
+  },
+  {
+    "id": 14,
+    "query": "What prey besides mice did Dinah like to chase?",
+    "target": 92,
+    "group": "extension"
+  },
+  {
+    "id": 15,
+    "query": "Who speaks of Time as a person when Alice complains about unanswered riddles?",
+    "target": 318,
+    "group": "extension"
+  },
+  {
+    "id": 16,
+    "query": "How does the Queen treat the other players during the game?",
+    "target": 584,
+    "group": "extension"
+  },
+  {
+    "id": 17,
+    "query": "What did Alice eat before asking the Dormouse again?",
+    "target": 734,
+    "group": "extension"
+  },
+  {
+    "id": 18,
+    "query": "What did Alice find on the table when she returned hoping for a key or an instruction book?",
+    "target": 170,
+    "group": "extension"
+  }
+]

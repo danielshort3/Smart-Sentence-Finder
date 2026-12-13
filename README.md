@@ -1,5 +1,17 @@
 # Smart Sentence Finder
 
+## Did the live search return an answer?
+
+In a [December 12, 2026 check](evaluation/), the hosted Snowflake search
+returned HTTP 502 after about two minutes on both attempts, even though the
+health endpoint responded. The next step is to restore end-to-end searches and
+measure them before making a deployment decision.
+
+In a separate offline comparison, a blinded AI reviewer graded 48 passages
+for six new questions. MiniLM returned a direct answer in the first five
+results on five questions and TF-IDF on four. The [evaluation report](evaluation/)
+includes the misses, grades, and how to reproduce the results without the demo.
+
 ## Can a reader find a specific passage?
 
 On [12 diagnostic questions](retrieval_review.py) about 847 archived passages,
