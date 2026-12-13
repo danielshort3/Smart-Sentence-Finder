@@ -1,5 +1,18 @@
 # Smart Sentence Finder
 
+## Did the live search return an answer?
+
+In a [December 12, 2026 check](evaluation/), the hosted Snowflake search
+returned 17 of 18 target passages in the first five results. Median client
+time was 563 ms, with a p95 of 847 ms. Two earlier attempts failed after
+about two minutes each despite a responsive health endpoint.
+
+A blinded AI reviewer graded 58 question-passage pairs for six additional
+questions included in the 18. Snowflake returned a direct answer in the first
+five results on all six, MiniLM on five and TF-IDF on four. The
+[evaluation report](evaluation/) includes the misses, grades, timing limits
+and instructions to replay the comparison without the service.
+
 ## Can a reader find a specific passage?
 
 On [12 diagnostic questions](retrieval_review.py) about 847 archived passages,

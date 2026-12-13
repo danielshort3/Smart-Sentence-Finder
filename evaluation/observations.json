@@ -1,0 +1,61 @@
+[
+  {
+    "date_utc": "2026-12-13",
+    "note": "First manual probe using fetch(), before the collector accepted an unloaded preflight. Health states transcribed from the two diagnostic responses.",
+    "endpoint": "https://www.danielshort.me/api/demos/smart-sentence/",
+    "questions_sha256": "b679694eab1a9c1bb27af691037c6b18ccbc05fbbee4551f9e402e09b2094255",
+    "corpus_sha256": "d91e5d2e6080b3900ae25decaf85a68154d3d001a2ab9d9020a88460f011d2c5",
+    "rank": [
+      {
+        "status": 502,
+        "error": "http",
+        "ms": 120341.14,
+        "id": 1
+      }
+    ],
+    "health": {
+      "status": 200,
+      "ready": false,
+      "model": "Snowflake/snowflake-arctic-embed-l-v2.0",
+      "sentences": 0,
+      "encoding_protocol": "snowflake-arctic-v2-cls-query-prefix-v1"
+    },
+    "after": {
+      "status": 200,
+      "ready": false,
+      "model": "Snowflake/snowflake-arctic-embed-l-v2.0",
+      "sentences": 0,
+      "encoding_protocol": "snowflake-arctic-v2-cls-query-prefix-v1"
+    }
+  },
+  {
+    "start_utc": "2026-12-13T03:43:35.806336+00:00",
+    "endpoint": "https://www.danielshort.me/api/demos/smart-sentence/",
+    "questions_sha256": "b679694eab1a9c1bb27af691037c6b18ccbc05fbbee4551f9e402e09b2094255",
+    "corpus_sha256": "d91e5d2e6080b3900ae25decaf85a68154d3d001a2ab9d9020a88460f011d2c5",
+    "rank": [
+      {
+        "status": 502,
+        "error": "http",
+        "ms": 120350.85,
+        "id": 1
+      }
+    ],
+    "health": {
+      "status": 200,
+      "ms": 408.08,
+      "ready": false,
+      "model": "Snowflake/snowflake-arctic-embed-l-v2.0",
+      "sentences": 0,
+      "encoding_protocol": "snowflake-arctic-v2-cls-query-prefix-v1"
+    },
+    "after": {
+      "status": 200,
+      "ms": 797.64,
+      "ready": false,
+      "model": "Snowflake/snowflake-arctic-embed-l-v2.0",
+      "sentences": 0,
+      "encoding_protocol": "snowflake-arctic-v2-cls-query-prefix-v1"
+    }
+  }
+]
