@@ -3,14 +3,15 @@
 ## Did the live search return an answer?
 
 In a [December 12, 2026 check](evaluation/), the hosted Snowflake search
-returned HTTP 502 after about two minutes on both attempts, even though the
-health endpoint responded. The next step is to restore end-to-end searches and
-measure them before making a deployment decision.
+returned 17 of 18 target passages in the first five results. Median client
+time was 563 ms, with a p95 of 847 ms. Two earlier attempts failed after
+about two minutes each despite a responsive health endpoint.
 
-In a separate offline comparison, a blinded AI reviewer graded 48 passages
-for six new questions. MiniLM returned a direct answer in the first five
-results on five questions and TF-IDF on four. The [evaluation report](evaluation/)
-includes the misses, grades, and how to reproduce the results without the demo.
+A blinded AI reviewer graded 58 question-passage pairs for six additional
+questions included in the 18. Snowflake returned a direct answer in the first
+five results on all six, MiniLM on five and TF-IDF on four. The
+[evaluation report](evaluation/) includes the misses, grades, timing limits
+and instructions to replay the comparison without the service.
 
 ## Can a reader find a specific passage?
 

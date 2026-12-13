@@ -1,81 +1,96 @@
 # Can readers find the answer in the first five results?
 
-**Keep the lexical baseline and restore hosted search before comparing deployments.**
-On six fresh questions MiniLM found one more direct answer than TF-IDF. Each
-model missed something the other found. The live service returned no ranked
-passages in two attempts, so these offline results cannot establish its quality.
+**Keep Snowflake in the evaluation, with a lexical baseline and a recovery check.**
+In one run of 18 searches through the [public demo](https://www.danielshort.me/sentence-demo)
+the hosted model returned 17 designated passages in the top five and 16
+in first place. Two earlier attempts failed after about two minutes each.
+A health check alone would have missed those failures.
 
-## What happened on the hosted demo
+## Hosted service, December 12, 2026 in Denver
 
-On December 12, 2026 in Denver (December 13 UTC), two ordinary searches asked
-what was missing from the jar Alice took from a shelf. The [public demo](https://www.danielshort.me/sentence-demo)
-uses the Snowflake Arctic Embed L v2 service. Its health endpoint responded
-HTTP 200 before and after each request, with `ready=false` and zero loaded
-passages. [Recorded observations](observations.json) include both failures.
+The [successful run](hosted.json) used Snowflake Arctic Embed L v2 against
+847 Alice passages. The service reported ready before and after the run.
+All 18 requests returned five valid results.
 
-| Attempt | Search response | Client time to failure | Ranked passages |
-| --- | --- | ---: | ---: |
-| First search | HTTP 502 | 120.34 s | 0 |
-| One later retry | HTTP 502 | 120.35 s | 0 |
+| Sample | Count | Client median | Client p95 |
+| --- | ---: | ---: | ---: |
+| All successful searches in this run | 18 | 563.32 ms | 847.39 ms |
+| Follow-ups after the first search | 17 | 560.10 ms | 608.97 ms |
 
-These two attempts cover the same question. They cannot establish a failure
-rate for general traffic or identify the cause. A health response confirmed
-connectivity only. The probe stopped after the first failure on each run.
-The first was a manual request through the same HTTP helper, the second used
-the collector after it learned to accept an unloaded preflight.
+The second row is a subset. The first request took 847.39 ms. The p95 in
+both rows equals the slowest sample. Timings include network setup, basic
+header logging and JSON parsing. The client cannot establish worker reuse
+or initialization. A verified cold versus warm comparison remains open.
 
-| Hosted result | Observed value |
-| --- | --- |
-| Graded relevance | Unavailable. No successful searches. |
-| Successful cold and warm median / p95 | Unavailable. No samples or verified invocation states. |
-| Gross Lambda cost per 1,000 searches | Unavailable. No matched provider billing records. |
+The `X-Processing-Provider` header reported `home` on a concurrent health
+check and a separate repeat of question 1 just after the run. That repeat
+returned the same five passages in 592.96 ms. Both checks are recorded
+separately and excluded from the table. The collector initially retained
+only the presence of this header for the 18 searches. The updated collector
+records the provider per response. Actual cost per 1,000 searches remains
+unknown without matched resource and billing data. A Lambda price estimate
+would be inappropriate for a home-served request.
 
-The first recovery check should return five valid passages through the public
-route. Correlate failures with service logs before changing any timeouts.
-Keep the offline comparison available during outages.
+**Earlier failures.** At about 03:40 UTC on December 13, two attempts to
+find what was missing from Alice's jar returned HTTP 502 in
+[120.34 and 120.35 seconds](observations.json). The health endpoint responded
+HTTP 200 with `ready=false` and zero loaded passages before and after each
+attempt. The first was a manual call through the same HTTP helper, the
+second used the collector after it learned to accept an unloaded preflight.
+Both probes stopped on failure. The successful run began at 04:22 UTC.
+The public responses cannot establish the cause, whether a provider changed
+or the failure rate for general traffic.
 
-## Offline comparison
+## Relevance
+
+For the [original twelve target lookups](questions.json) the hosted model
+found 11/12, compared with [10/12 for MiniLM and 9/12 for TF-IDF](../retrieval_results.json).
+Snowflake missed the passage about the rabbit blowing a trumpet before reading
+the charge. It found all six additional targets. A second test below gives
+credit for other passages that answer the same question.
 
 | Retriever | Direct answer in top five | Precision@5 including partial evidence | Mean graded nDCG@5 |
 | --- | ---: | ---: | ---: |
-| TF-IDF | 4/6 | 9/30 (30.0%) | 0.5261 |
-| MiniLM L6 v2 | 5/6 | 10/30 (33.3%) | 0.6795 |
+| Hosted Snowflake | 6/6 | 13/30 (43.3%) | 0.9003 |
+| Offline MiniLM L6 v2 | 5/6 | 11/30 (36.7%) | 0.6524 |
+| Offline TF-IDF | 4/6 | 9/30 (30.0%) | 0.5162 |
 
-The first direct answer's rank shows why both methods deserve testing.
+The first direct answer's rank shows why both offline methods deserve testing.
 
-| New question topic | TF-IDF | MiniLM |
-| --- | ---: | ---: |
-| Invader who brought the mouse | Miss | 3 |
-| Dinah's other prey | 5 | 2 |
-| Who describes Time as a person | 1 | 1 |
-| The Queen during play | 1 | 1 |
-| What Alice ate before asking again | Miss | 1 |
-| Object on the table | 1 | Miss |
+| New question topic | Snowflake | MiniLM | TF-IDF |
+| --- | ---: | ---: | ---: |
+| Invader who brought the mouse | 1 | 3 | Miss |
+| Dinah's other prey | 1 | 2 | 5 |
+| Who describes Time as a person | 1 | 1 | 1 |
+| The Queen during play | 1 | 1 | 1 |
+| What Alice ate before asking again | 1 | 1 | Miss |
+| Object on the table | 2 | Miss | 1 |
 
 **How the questions and grades were chosen.** A separate AI agent selected
-six passages and wrote one question per passage before either baseline
-ranked them. [Questions 13–18](questions.json) use zero-based IDs into the
+six passages and wrote one question per passage before ranking.
+[Questions 13–18](questions.json) use zero-based IDs into the
 [847 archived passages](../artifacts/snowflake_arctic_v2/sentences.json).
-For each question, the pool combined the target and the two
-[offline top fives](baselines.json), removing duplicate IDs. The scorer
-sorted the IDs, then shuffled with seed 20261212. One other AI reviewer
-received only the questions and shuffled, letter-coded candidates. The
+For each question, the pool combined the target, [two offline top fives](baselines.json)
+and [hosted top five](hosted.json), removing duplicate IDs. The scorer
+sorted the IDs, then shuffled with seed 20261212. A blinded AI reviewer
+received only questions and shuffled, letter-coded candidates. The
 display replaced damaged Unicode markers with apostrophes. Ranking used the
 raw text. The reviewer assessed each passage on its own, without model
 names, retrieval order or target IDs.
 
-The [48 judgments](judgments.json) use 2 for a direct answer, 1 for relevant
-but incomplete evidence and 0 for wrong or unrelated text. A hit requires
-at least one 2. Precision counts grades 1 or 2 among five. nDCG@5 uses
-`(2^grade − 1) / log2(rank + 1)`, divided by the ideal first five grades in
-that question's pool. The report averages across questions. A repeated
-passage ID earns credit once.
+The [58 judgments](hosted-judgments.json) use 2 for a direct answer, 1 for
+relevant but incomplete evidence and 0 for wrong or unrelated text. A hit
+requires at least one 2. Precision counts grades 1 or 2 among five.
+nDCG@5 uses `(2^grade − 1) / log2(rank + 1)`, divided by the ideal first
+five grades in that question's pool. Scores are averaged across questions.
+A repeated passage ID earns credit once.
 
-One AI reviewer, six handpicked questions and a small pool leave substantial
-uncertainty. Independent human ratings and more varied queries are still
-needed before choosing a model. Keep the [original twelve single-target
-questions](../retrieval_results.json) separate. Their 10/12 vs 9/12 result
-counts one preselected passage per question and uses a different scoring rule.
+An [earlier 48-pair review](judgments.json) covered only the offline models.
+Its mean nDCG@5 was 0.6795 for MiniLM and 0.5261 for TF-IDF. The larger
+comparison uses fresh grades on the whole union, so all three models share
+a single reference. One AI reviewer per pool, six handpicked questions and
+a small candidate set leave substantial uncertainty. Collect independent
+human ratings and more varied queries before choosing a deployment.
 
 ## Replay without network access
 
@@ -89,6 +104,8 @@ for local files. The tests use pytest and stub the HTTP calls.
 python hosted_review.py
 mkdir output
 python hosted_review.py --packet output/original.json
+python hosted_review.py --replay evaluation/hosted.json --packet output/union.json
+python hosted_review.py --replay evaluation/hosted.json --judgments evaluation/hosted-judgments.json
 python -m pytest -q
 ```
 
@@ -101,7 +118,7 @@ Transformers may download the model. Supply an unused output path.
 python hosted_review.py --local output/rebuilt.json
 ```
 
-## Repeat after the service recovers
+## Repeat a live run
 
 Only `--collect` sends inference requests. It uses the public site proxy and
 only the [18 fixed Alice questions](questions.json), in order, one at a
@@ -136,7 +153,12 @@ median and nearest-rank p95. For fewer than 20 samples the p95 is the maximum.
 Use a larger natural traffic sample for a dependable tail estimate. Failed
 request times and health checks stay separate.
 
-A provider operator can match the collector's client request IDs through
+For home processing, estimate cost from a measured energy and hardware budget
+for a known interval, plus any metered service charges. Allocate only the
+share attributable to search and multiply by 1,000 divided by completed
+searches over that same interval. The public headers provide no such data.
+
+For a future **AWS-only** run, a provider operator can match the collector's client request IDs through
 proxy traces to [Lambda invocation reports](https://docs.aws.amazon.com/lambda/latest/dg/python-logging.html).
 Use `cold` for verified initialization, `warm` for verified runtime reuse and
 `unknown` when the state cannot be established. First request order or
@@ -145,7 +167,7 @@ billing input only when there is one confirmed billable invocation for each
 attempt, including failures. Keep new run files, correlation IDs and provider
 records private.
 
-The following hypothetical single-attempt input illustrates the format.
+The following hypothetical AWS single-attempt input illustrates the format.
 Replace the identifiers, state, billed duration, memory and region-specific
 [rates](https://aws.amazon.com/lambda/pricing/). The records use question IDs.
 

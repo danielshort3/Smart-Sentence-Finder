@@ -71,6 +71,67 @@ def test_archive_scores_and_question_identity() -> None:
         }
 
 
+@pytest.mark.parametrize("provider", ["aws", "home", None, "unrecognized"])
+def test_provider_capture(provider: str | None) -> None:
+    """Capture only known provider values and discard unrelated headers."""
+    with patch.object(demo, "urlopen") as request:
+        response = request.return_value.__enter__.return_value
+        response.status = 200
+        response.headers = {"X-Processing-Provider": provider, "Other": "private"}
+        response.read.return_value = b"{}"
+        meta, _ = demo.fetch()
+    if provider in {"aws", "home"}:
+        assert meta["processing_provider"] == provider
+    else:
+        assert "processing_provider" not in meta
+    assert "private" not in str(meta)
+
+
+def test_recovered_run() -> None:
+    """Keep the successful run separate from failures and provider probes."""
+    run = demo.read(demo.EVALUATION / "hosted.json")
+    report = demo.summarize(
+        run, CASES, PASSAGES, _args(judgments=demo.EVALUATION / "hosted-judgments.json")
+    )
+    assert report["successful_latency"] == {
+        "n": 18,
+        "median_ms": 563.32,
+        "p95_ms": 847.39,
+    }
+    assert report["successful_followup_latency"] == {
+        "n": 17,
+        "median_ms": 560.10,
+        "p95_ms": 608.97,
+    }
+    assert report["failed"] == []
+    assert report["processing_providers"]["unknown"] == 18
+    check = report["separate_provider_checks"]["rank_after_run"]
+    assert check["processing_provider"] == "home"
+    assert check["top"] == run["rank"][0]["top"]
+    assert report["hosted_targets"]["original"]["hits_at_5"] == 11
+    assert report["hosted_targets"]["extension"]["hits_at_5"] == 6
+    assert report["pooled_extension"] == {
+        "tfidf": {
+            "returned": 6,
+            "direct_answer_hits_at_5": 4,
+            "precision_at_5": 0.3,
+            "ndcg_at_5": 0.5162,
+        },
+        "minilm": {
+            "returned": 6,
+            "direct_answer_hits_at_5": 5,
+            "precision_at_5": 0.3667,
+            "ndcg_at_5": 0.6524,
+        },
+        "hosted": {
+            "returned": 6,
+            "direct_answer_hits_at_5": 6,
+            "precision_at_5": 0.4333,
+            "ndcg_at_5": 0.9003,
+        },
+    }
+
+
 def test_lazy_load_can_succeed_then_stop_at_first_failure() -> None:
     """Unloaded health can be followed by a valid search."""
     top = [
@@ -186,6 +247,10 @@ def test_billing_and_state_require_matched_records() -> None:
     assert provider["successful_latency"]["cold"]["n"] == 0
     assert provider["gross_lambda_usd_per_1000_attempts"] == 0.016867
     assert provider["gross_lambda_usd_per_1000_successes"] == 0.033733
+    run["rank"][0]["processing_provider"] = "home"
+    with pytest.raises(ValueError, match="home processing"):
+        demo.provider(run, billing)
+    del run["rank"][0]["processing_provider"]
     billing["records"]["2"]["client_request_id"] = "wrong"
     with pytest.raises(ValueError, match="request ID"):
         demo.provider(run, billing)

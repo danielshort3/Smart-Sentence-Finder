@@ -63,6 +63,9 @@ def fetch(question: str | None = None) -> tuple[Row, Row]:
     try:
         with urlopen(request, timeout=30 if question is None else 130) as response:
             meta["status"] = response.status
+            provider_name = response.headers.get("X-Processing-Provider")
+            if provider_name in {"aws", "home"}:
+                meta["processing_provider"] = provider_name
             if response.status != 200:
                 meta["error"] = "unexpected status"
             body = json.load(response)
@@ -70,6 +73,11 @@ def fetch(question: str | None = None) -> tuple[Row, Row]:
                 raise TypeError("Expected object")
     except HTTPError as error:
         meta.update(status=error.code, error="http")
+        provider_name = (
+            error.headers.get("X-Processing-Provider") if error.headers else None
+        )
+        if provider_name in {"aws", "home"}:
+            meta["processing_provider"] = provider_name
         error.close()
     except (HTTPException, OSError, TypeError, ValueError) as error:
         meta["error"] = type(error).__name__
@@ -172,6 +180,8 @@ def provider(run: Row, billing: Row) -> Row:
     samples: dict[str, list[float]] = {"cold": [], "warm": [], "unknown": []}
     gb_seconds = 0.0
     for row in rows:
+        if row.get("processing_provider") == "home":
+            raise ValueError("Lambda billing does not describe home processing")
         record = records[str(row["id"])]
         if (
             not row.get("client_request_id")
@@ -267,6 +277,14 @@ def summarize(
         "attempted": len(rows),
         "failed": [r for r in rows if "top" not in r],
         "successful_latency": latency([r["ms"] for r in good.values()]),
+        "successful_followup_latency": latency(
+            [r["ms"] for r in rows[1:] if "top" in r]
+        ),
+        "separate_provider_checks": run.get("provider_checks"),
+        "processing_providers": {
+            name: sum(r.get("processing_provider", "unknown") == name for r in rows)
+            for name in ("aws", "home", "unknown")
+        },
         "provider": provider(run, read(args.billing)) if args.billing else None,
         "hosted_targets": targets,
         "pooled_extension": {
@@ -328,7 +346,13 @@ def main() -> None:
         runs = [read(args.replay)]
     else:
         runs = read(EVALUATION / "observations.json")
-    print(json.dumps([summarize(run, cases, passages, args) for run in runs], indent=2))
+    reports = [summarize(run, cases, passages, args) for run in runs]
+    if not args.collect and not args.replay:
+        args.judgments = EVALUATION / "hosted-judgments.json"
+        reports.append(
+            summarize(read(EVALUATION / "hosted.json"), cases, passages, args)
+        )
+    print(json.dumps(reports, indent=2))
     if args.collect and (
         len(run["rank"]) != len(cases)
         or run["rank"][-1].get("error")
